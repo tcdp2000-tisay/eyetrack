@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS appointments (
   appointment_time TIME NOT NULL DEFAULT '09:00',
   reason TEXT NOT NULL DEFAULT 'Eye check-up',
   ai_guidance TEXT NOT NULL DEFAULT '',
+  rescheduled_at TIMESTAMPTZ,
   status TEXT NOT NULL DEFAULT 'Waiting' CHECK (status IN ('Waiting','In exam','Done','Cancelled'))
 );
 CREATE TABLE IF NOT EXISTS inventory (
@@ -73,5 +74,15 @@ CREATE TABLE IF NOT EXISTS consultations (
   exam_notes TEXT NOT NULL DEFAULT '',
   prescription TEXT NOT NULL DEFAULT '',
   followup_date DATE,
+  followup_time TIME,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE TABLE IF NOT EXISTS clinic_schedule (
+  id SERIAL PRIMARY KEY,
+  doctor_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  working_days INTEGER[] NOT NULL DEFAULT ARRAY[1,2,3,4,5],
+  start_time TIME NOT NULL DEFAULT '08:30',
+  end_time TIME NOT NULL DEFAULT '16:00',
+  slot_minutes INTEGER NOT NULL DEFAULT 30 CHECK (slot_minutes BETWEEN 10 AND 120)
+);
+INSERT INTO clinic_schedule DEFAULT VALUES;
