@@ -1102,6 +1102,7 @@ function inventoryPage() {
     heading(
       "Inventory",
       "A quick look at clinic supplies and low-stock items.",
+      staff ? '<button class="button primary" id="add-inventory">＋ <span>Add item</span></button>' : "",
     ) +
     '<section class="stat-grid">' +
     card("ITEMS TRACKED", items.length, "Across clinic supplies", "▧", "blue") +
@@ -1163,6 +1164,7 @@ function inventoryPage() {
         );
       })
       .join("") +
+    (items.length ? "" : '<tr><td colspan="' + (staff ? "6" : "5") + '" class="muted">No inventory items yet. Add an item to start tracking supplies.</td></tr>') +
     "</tbody></table></div></section>"
   );
 }
@@ -1374,6 +1376,8 @@ function render() {
   if (ap) ap.onclick = appointmentModal;
   var pay = document.querySelector("#add-payment");
   if (pay) pay.onclick = paymentModal;
+  var inv = document.querySelector("#add-inventory");
+  if (inv) inv.onclick = inventoryModal;
   document.querySelectorAll("[data-edit-account]").forEach(function (b) {
     b.onclick = function () {
       accountModal(b.dataset.editAccount);
@@ -1491,6 +1495,15 @@ function patientModal() {
     '<label class="wide">Full name<input name="fullName" required></label><label>Age<input name="age" type="number" min="0" max="120" value="18"></label><label>Phone<input name="phone"></label><label class="wide">Email<input name="email" type="email"></label><label class="wide">Visit note<input name="concern"></label>',
     "/api/patients",
     "patients",
+  );
+}
+function inventoryModal() {
+  modal(
+    "Add inventory item",
+    "Add a clinic supply and its starting stock level.",
+    '<label class="wide">Item name<input name="itemName" maxlength="120" required></label><label>Category<input name="category" maxlength="80" required></label><label>Unit<input name="unit" maxlength="30" value="pcs" required></label><label>Starting stock<input name="stock" type="number" min="0" step="1" value="0" required></label><label>Reorder level<input name="reorderLevel" type="number" min="0" step="1" value="5" required></label>',
+    "/api/inventory",
+    "inventory",
   );
 }
 function appointmentModal() {

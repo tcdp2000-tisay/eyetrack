@@ -1,8 +1,11 @@
 const express = require("express");
-const { Pool } = require("pg");
+const { Pool, types } = require("pg");
 const crypto = require("node:crypto");
 const path = require("node:path");
 const fs = require("node:fs");
+// Keep PostgreSQL DATE values as ISO date strings so they compare consistently
+// with the clinic's Asia/Manila date, regardless of the server's local timezone.
+types.setTypeParser(1082, (value) => value);
 const app = express();
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const sessions = new Map();
@@ -20,20 +23,9 @@ async function ensureDemoUsers() {
   const people = [
     { name: "Clinic Staff", email: "staff@eyetrack.demo", role: "staff" },
     { name: "Dr. Alex Rivera", email: "doctor@eyetrack.demo", role: "doctor" },
-    {
-      name: "Ava Santos",
-      email: "patient@eyetrack.demo",
-      role: "patient",
-      patientNo: "ET-1024",
-    },
   ];
   for (const person of people) {
     const salt = "eyetrack-student-demo";
-    const patient = person.patientNo
-      ? await pool.query("SELECT id FROM patients WHERE patient_no=$1", [
-          person.patientNo,
-        ])
-      : null;
     await pool.query(
       "INSERT INTO users(name,email,password_hash,role,patient_id) VALUES($1,$2,$3,$4,$5) ON CONFLICT(email) DO UPDATE SET name=EXCLUDED.name,password_hash=EXCLUDED.password_hash,role=EXCLUDED.role,patient_id=EXCLUDED.patient_id",
       [
@@ -41,7 +33,7 @@ async function ensureDemoUsers() {
         person.email,
         salt + ":" + hashPassword(DEMO_PASSWORD, salt),
         person.role,
-        patient && patient.rows[0] ? patient.rows[0].id : null,
+        null,
       ],
     );
   }
@@ -862,6 +854,30 @@ app.post("/api/payments", auth, allow("staff"), async (req, res, next) => {
     const result = await pool.query(
       "INSERT INTO payments(patient_id,amount,method) VALUES($1,$2,$3) RETURNING id,patient_id,amount,method,paid_at",
       [Number(patientId), value, String(method)],
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+app.post("/api/inventory", auth, allow("staff"), async (req, res, next) => {
+  try {
+    const itemName = String(req.body.itemName || "").trim();
+    const category = String(req.body.category || "").trim();
+    const unit = String(req.body.unit || "pcs").trim();
+    const stock = Number(req.body.stock);
+    const reorderLevel = Number(req.body.reorderLevel);
+    if (
+      !itemName || itemName.length > 120 ||
+      !category || category.length > 80 ||
+      !unit || unit.length > 30 ||
+      !Number.isInteger(stock) || stock < 0 ||
+      !Number.isInteger(reorderLevel) || reorderLevel < 0
+    )
+      return res.status(400).json({ error: "Enter a valid item, category, unit, and whole-number stock levels." });
+    const result = await pool.query(
+      "INSERT INTO inventory(item_name,category,stock,unit,reorder_level) VALUES($1,$2,$3,$4,$5) RETURNING id,item_name,category,stock,unit,reorder_level",
+      [itemName, category, stock, unit, reorderLevel],
     );
     res.status(201).json(result.rows[0]);
   } catch (error) {

@@ -41,32 +41,6 @@ CREATE TABLE IF NOT EXISTS payments (
   method TEXT NOT NULL DEFAULT 'Cash',
   paid_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-INSERT INTO patients (patient_no,full_name,age,phone,email,concern) VALUES
-('ET-1024','Ava Santos',24,'0917 555 0101','ava@example.test','Blurry vision'),
-('ET-1025','Noah Reyes',38,'0917 555 0102','noah@example.test','Routine check-up'),
-('ET-1026','Mia Garcia',17,'0917 555 0103','mia@example.test','Eye irritation'),
-('ET-1027','Ethan Cruz',52,'0917 555 0104','ethan@example.test','Follow-up')
-ON CONFLICT (patient_no) DO NOTHING;
-INSERT INTO appointments (patient_id,appointment_date,appointment_time,reason,status)
-SELECT id,CURRENT_DATE,'08:30','Routine eye exam','Done' FROM patients WHERE patient_no='ET-1024'
-AND NOT EXISTS (SELECT 1 FROM appointments WHERE patient_id=(SELECT id FROM patients WHERE patient_no='ET-1024') AND appointment_date=CURRENT_DATE);
-INSERT INTO appointments (patient_id,appointment_date,appointment_time,reason,status)
-SELECT id,CURRENT_DATE,'09:15','Vision consultation','In exam' FROM patients WHERE patient_no='ET-1025'
-AND NOT EXISTS (SELECT 1 FROM appointments WHERE patient_id=(SELECT id FROM patients WHERE patient_no='ET-1025') AND appointment_date=CURRENT_DATE);
-INSERT INTO appointments (patient_id,appointment_date,appointment_time,reason,status)
-SELECT id,CURRENT_DATE,'10:00','Eye irritation','Waiting' FROM patients WHERE patient_no='ET-1026'
-AND NOT EXISTS (SELECT 1 FROM appointments WHERE patient_id=(SELECT id FROM patients WHERE patient_no='ET-1026') AND appointment_date=CURRENT_DATE);
-INSERT INTO appointments (patient_id,appointment_date,appointment_time,reason,status)
-SELECT id,CURRENT_DATE,'10:45','Follow-up visit','Waiting' FROM patients WHERE patient_no='ET-1027'
-AND NOT EXISTS (SELECT 1 FROM appointments WHERE patient_id=(SELECT id FROM patients WHERE patient_no='ET-1027') AND appointment_date=CURRENT_DATE);
-INSERT INTO inventory (item_name,category,stock,unit,reorder_level)
-SELECT * FROM (VALUES
-('Classic frame','Eyeglasses',18,'pcs',5),
-('Blue-light lens','Lenses',7,'pairs',4),
-('Lubricating eye drops','Eye drops',3,'bottles',5),
-('Daily contact lenses','Contact lenses',24,'boxes',6)
-) AS v(item_name,category,stock,unit,reorder_level)
-WHERE NOT EXISTS (SELECT 1 FROM inventory);
 CREATE TABLE IF NOT EXISTS consultations (
   id SERIAL PRIMARY KEY,
   appointment_id INTEGER UNIQUE NOT NULL REFERENCES appointments(id) ON DELETE CASCADE,
@@ -85,4 +59,3 @@ CREATE TABLE IF NOT EXISTS clinic_schedule (
   end_time TIME NOT NULL DEFAULT '16:00',
   slot_minutes INTEGER NOT NULL DEFAULT 30 CHECK (slot_minutes BETWEEN 10 AND 120)
 );
-INSERT INTO clinic_schedule DEFAULT VALUES;

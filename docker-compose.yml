@@ -1,13 +1,15 @@
 services:
   app:
     build: .
+    env_file:
+      - .env
     ports:
       - "3000:3000"
     environment:
       PORT: 3000
       DATABASE_URL: postgres://eyetrack:eyetrack_dev@db:5432/eyetrack
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6-luna}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       SESSION_SECRET: local-student-demo-change-me
     depends_on:
       db:

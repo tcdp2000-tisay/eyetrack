@@ -9,7 +9,13 @@ A student project prototype for the Doctor E Eye Clinic. It uses fictional sampl
 3. Open http://localhost:3000 in a browser.
 4. Stop with Ctrl+C. To start again, run: docker compose up
 
-The first start initializes the PostgreSQL database and its sample records. To reset all local demo data, run docker compose down -v and then start again.
+The first start initializes an empty PostgreSQL database. To clear existing local records while keeping staff and doctor accounts, run this in PowerShell while the database container is running:
+
+```powershell
+Get-Content src/clear-demo-records.sql | docker compose exec -T db psql -U eyetrack -d eyetrack
+```
+
+This removes patient accounts, patient records, appointments, consultation notes, payments, and inventory. It keeps staff and doctor accounts plus the clinic schedule settings.
 
 ## Demo accounts
 
@@ -17,7 +23,6 @@ All accounts use password eyeDemo123.
 
 - Staff: staff@eyetrack.demo
 - Doctor: doctor@eyetrack.demo
-- Patient: patient@eyetrack.demo
 
 ## Current features
 
